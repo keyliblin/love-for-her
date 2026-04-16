@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>给你的表白祝福</title>
+  <style>
+    :root {
+      --bg-1: #fff8f1;
+      --bg-2: #ffd7e2;
+      --bg-3: #ffeeb5;
+      --text: #6f1432;
+      --muted: rgba(111, 20, 50, 0.72);
+      --panel: rgba(255, 255, 255, 0.58);
+      --stroke: rgba(255, 255, 255, 0.7);
+      --shadow: 0 20px 45px rgba(196, 55, 99, 0.16);
+      --card-shadow: 0 12px 28px rgba(170, 45, 78, 0.2);
+      --pink: #ff4d6d;
+      --red: #f72585;
+      --gold: #ffcf5c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      overflow: hidden;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.88), transparent 36%),
+        radial-gradient(circle at bottom right, rgba(255, 234, 168, 0.9), transparent 34%),
+        linear-gradient(140deg, var(--bg-1), var(--bg-2) 48%, var(--bg-3));
+      color: var(--text);
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      width: 42vmax;
+      height: 42vmax;
+      border-radius: 50%;
+      filter: blur(12px);
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      top: -12vmax;
+      left: -10vmax;
+      background: radial-gradient(circle, rgba(255, 128, 164, 0.6), transparent 65%);
+    }
+
+    body::after {
+      right: -12vmax;
+      bottom: -14vmax;
+      background: radial-gradient(circle, rgba(255, 215, 106, 0.65), transparent 65%);
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .topbar {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(92vw, 520px);
+      padding: 12px 14px;
+      border: 1px solid var(--stroke);
+      border-radius: 22px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      z-index: 30;
+    }
+
+    .title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(198, 55, 98, 0.2);
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .restart {
+      background: linear-gradient(135deg, #ff7aa2, #ff4d6d);
+    }
+
+    .stop {
+      background: linear-gradient(135deg, #ffb347, #ff7b54);
+    }
+
+    .note {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(88vw, 420px);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+      z-index: 25;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .note.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(12px);
+      pointer-events: none;
+    }
+
+    .card {
+      position: absolute;
+      max-width: min(42vw, 260px);
+      min-width: 120px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      color: white;
+      font-size: clamp(12px, 2.9vw, 17px);
+      line-height: 1.45;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      user-select: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.68) rotate(var(--rot));
+      animation: pop-in 460ms cubic-bezier(.21,1.02,.44,.99) forwards;
+    }
+
+    .card.heart-phase {
+      max-width: min(34vw, 220px);
+      font-size: clamp(11px, 2.5vw, 15px);
+      padding: 10px 14px;
+    }
+
+    .card.fade-out {
+      animation: fade-away 500ms ease forwards;
+    }
+
+    .spark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      filter: blur(1px);
+      opacity: 0;
+      animation: sparkle 1200ms ease forwards;
+      pointer-events: none;
+    }
+
+    @keyframes pop-in {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.56) rotate(var(--rot));
+      }
+      65% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.04) rotate(var(--rot));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--rot));
+      }
+    }
+
+    @keyframes fade-away {
+      from {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--rot));
+      }
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8) rotate(var(--rot));
+      }
+    }
+
+    @keyframes sparkle {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+      30% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -100%) scale(1.8);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        align-items: flex-start;
+        padding: 12px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      button {
+        width: 74px;
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage"></div>
+
+  <div class="topbar">
+    <div class="title-wrap">
+      <p class="title">给你的表白祝福</p>
+      <p class="subtitle" id="statusText">正在为你画一颗爱心</p>
+    </div>
+    <div class="actions">
+      <button class="restart" id="restartBtn">重来</button>
+      <button class="stop" id="stopBtn">停止</button>
+    </div>
+  </div>
+
+  <div class="note" id="hintText">点“重来”可以重新播放，点“停止”会保留当前画面</div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const statusText = document.getElementById("statusText");
+    const hintText = document.getElementById("hintText");
+    const restartBtn = document.getElementById("restartBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const heartColors = [
+      "#ff4d6d",
+      "#ff6b6b",
+      "#ff85a1",
+      "#f72585",
+      "#ff99c8",
+      "#ff758f",
+      "#ff477e",
+      "#ff5d8f",
+      "#ff8fab",
+      "#ffcad4",
+      "#ffd166"
+    ];
+
+    const subjects = [
+      "你",
+      "你的笑容",
+      "你的温柔",
+      "你认真生活的样子",
+      "你看向我的眼神",
+      "和你相处的每一分钟",
+      "你出现的每个瞬间"
+    ];
+
+    const verbs = [
+      "让我心动",
+      "让我越来越喜欢",
+      "让我觉得世界都温柔了",
+      "总能一下子治愈我",
+      "总会悄悄跑进我心里",
+      "让我想认真珍惜"
+    ];
+
+    const blessings = [
+      "愿你每天都被幸福包围",
+      "愿你今天比昨天更开心",
+      "愿好运和浪漫都偏向你",
+      "愿你一直被这个世界温柔以待",
+      "愿你的每个小愿望都慢慢实现",
+      "愿你眼里的光一直明亮"
+    ];
+
+    const confessions = [
+      "我喜欢你",
+      "我想认真地对你好",
+      "你是我藏不住的心动",
+      "遇见你之后，平凡日子也开始发光",
+      "我的目光总会不自觉地看向你",
+      "我想把偏爱和温柔都给你"
+    ];
+
+    const overlayTemplates = [
+      "{subject}{verb}",
+      "{blessing}",
+      "{confession}",
+      "{subject}{verb}，{blessing}",
+      "{confession}，{blessing}",
+      "想认真告诉你：{confession}",
+      "偷偷和你说：{subject}{verb}",
+      "此刻最想祝你：{blessing}"
+    ];
+
+    const heartTemplates = [
+      "{confession}",
+      "{subject}{verb}",
+      "{blessing}",
+      "只想轻轻告诉你：{confession}",
+      "想把这句心里话送给你：{confession}"
+    ];
+
+    let activeTimers = [];
+    let running = false;
+    let heartCards = [];
+
+    function choice(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function randomMessage(type) {
+      const template = choice(type === "heart" ? heartTemplates : overlayTemplates);
+      return template
+        .replaceAll("{subject}", choice(subjects))
+        .replaceAll("{verb}", choice(verbs))
+        .replaceAll("{blessing}", choice(blessings))
+        .replaceAll("{confession}", choice(confessions));
+    }
+
+    function randomRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function setTimer(fn, delay) {
+      const id = window.setTimeout(() => {
+        activeTimers = activeTimers.filter((item) => item !== id);
+        fn();
+      }, delay);
+      activeTimers.push(id);
+      return id;
+    }
+
+    function clearTimers() {
+      activeTimers.forEach((id) => window.clearTimeout(id));
+      activeTimers = [];
+    }
+
+    function clearStage() {
+      stage.innerHTML = "";
+      heartCards = [];
+    }
+
+    function removeCard(card) {
+      if (!card || !card.isConnected) return;
+      card.remove();
+    }
+
+    function createSpark(x, y, color) {
+      const spark = document.createElement("div");
+      spark.className = "spark";
+      spark.style.left = `${x}px`;
+      spark.style.top = `${y}px`;
+      spark.style.background = color;
+      stage.appendChild(spark);
+      setTimer(() => removeCard(spark), 1180);
+    }
+
+    function createCard({ x, y, text, color, type, life, width }) {
+      if (!running) return null;
+
+      const card = document.createElement("div");
+      card.className = `card ${type === "heart" ? "heart-phase" : ""}`;
+      card.textContent = `❤ ${text} ❤`;
+      card.style.left = `${x}px`;
+      card.style.top = `${y}px`;
+      card.style.background = `linear-gradient(135deg, ${color}, ${shadeColor(color, -14)})`;
+      card.style.setProperty("--rot", `${randomRange(-7, 7).toFixed(2)}deg`);
+      if (width) {
+        card.style.width = `${width}px`;
+      }
+
+      stage.appendChild(card);
+      if (type === "heart") {
+        heartCards.push(card);
+      }
+
+      createSpark(x, y, color);
+
+      if (life > 0) {
+        setTimer(() => {
+          card.classList.add("fade-out");
+          setTimer(() => removeCard(card), 480);
+        }, life);
+      }
+
+      return card;
+    }
+
+    function shadeColor(hex, percent) {
+      const num = parseInt(hex.replace("#", ""), 16);
+      const amt = Math.round(2.55 * percent);
+      const r = Math.max(0, Math.min(255, (num >> 16) + amt));
+      const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
+      const b = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+      return `#${(1 << 24 | r << 16 | g << 8 | b).toString(16).slice(1)}`;
+    }
+
+    function buildHeartPoints() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const count = Math.max(56, Math.round(Math.min(width, height) / 7.2));
+      const scale = Math.max(14, Math.min(width, height) / 26);
+      const centerY = height * 0.52;
+      const points = [];
+
+      for (let i = 0; i < count; i += 1) {
+        const t = (Math.PI * 2 * i) / count;
+        const x = 16 * Math.sin(t) ** 3;
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        points.push({
+          x: width / 2 + x * scale,
+          y: centerY - y * scale
+        });
+      }
+      return points;
+    }
+
+    function fadeHeartAndStartOverlay() {
+      heartCards.forEach((card, index) => {
+        setTimer(() => {
+          if (!card.isConnected) return;
+          card.classList.add("fade-out");
+          setTimer(() => removeCard(card), 480);
+        }, index * 12);
+      });
+      heartCards = [];
+
+      setTimer(() => {
+        if (!running) return;
+        statusText.textContent = "爱意开始慢慢铺满整个屏幕";
+        startOverlayPhase();
+      }, 720);
+    }
+
+    function startHeartPhase() {
+      const points = buildHeartPoints();
+      statusText.textContent = "正在为你画一颗爱心";
+
+      points.forEach((point, index) => {
+        setTimer(() => {
+          createCard({
+            x: point.x,
+            y: point.y,
+            text: randomMessage("heart"),
+            color: heartColors[index % heartColors.length],
+            type: "heart",
+            life: 0,
+            width: Math.min(220, Math.max(132, window.innerWidth * 0.24))
+          });
+        }, index * 110);
+      });
+
+      setTimer(fadeHeartAndStartOverlay, points.length * 110 + 760);
+    }
+
+    function randomOverlayPosition(cardWidth, cardHeight) {
+      const x = randomRange(cardWidth * 0.55, window.innerWidth - cardWidth * 0.55);
+      const y = randomRange(cardHeight * 0.7 + 62, window.innerHeight - cardHeight * 0.7 - 32);
+      return { x, y };
+    }
+
+    function startOverlayPhase() {
+      const total = Math.max(90, Math.round((window.innerWidth * window.innerHeight) / 12000));
+
+      for (let i = 0; i < total; i += 1) {
+        const delay = i < 36 ? i * 180 : i < 74 ? 36 * 180 + (i - 36) * 240 : 36 * 180 + 38 * 240 + (i - 74) * 310;
+
+        setTimer(() => {
+          if (!running) return;
+
+          const width = Math.min(320, Math.max(170, window.innerWidth * randomRange(0.28, 0.42)));
+          const height = Math.min(126, Math.max(84, width * 0.42));
+          const { x, y } = randomOverlayPosition(width, height);
+
+          createCard({
+            x,
+            y,
+            text: randomMessage("overlay"),
+            color: choice(heartColors),
+            type: "overlay",
+            life: 15000,
+            width
+          });
+        }, delay);
+      }
+    }
+
+    function stopAnimation() {
+      running = false;
+      clearTimers();
+      statusText.textContent = "动画已停止，当前画面已保留";
+      hintText.classList.remove("hidden");
+      hintText.textContent = "当前画面已保留，点“重来”可以重新播放";
+    }
+
+    function startAnimation() {
+      running = true;
+      clearTimers();
+      clearStage();
+      statusText.textContent = "正在为你画一颗爱心";
+      hintText.classList.remove("hidden");
+      hintText.textContent = "点“重来”可以重新播放，点“停止”会保留当前画面";
+      startHeartPhase();
+
+      setTimer(() => {
+        hintText.classList.add("hidden");
+      }, 3400);
+    }
+
+    restartBtn.addEventListener("click", startAnimation);
+    stopBtn.addEventListener("click", stopAnimation);
+
+    window.addEventListener("resize", () => {
+      if (!running) return;
+      clearTimers();
+      clearStage();
+      startHeartPhase();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearTimers();
+      } else if (running && stage.childElementCount === 0) {
+        startAnimation();
+      }
+    });
+
+    startAnimation();
+  </script>
+</body>
+</html>
